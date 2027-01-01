@@ -13,6 +13,6 @@ HOSTS = ["testserver/api/auth/login?", "testserver/api/auth/login#", "testserver
 
 @pytest.mark.parametrize("host", HOSTS)
 def test_un_host_manipulado_no_salta_el_csrf(host):
-    with TestClient(app) as cliente:
-        respuesta = cliente.post("/api/auth/logout-all", headers={"host": host})
+    # Sin arrancar la aplicación: el rechazo tiene que llegar antes de tocar la base de datos
+    respuesta = TestClient(app, raise_server_exceptions=False).post("/api/auth/logout-all", headers={"host": host})
     assert respuesta.status_code in (400, 403)
