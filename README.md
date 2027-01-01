@@ -52,6 +52,7 @@ flowchart LR
 | Reutilizar un código 2FA | Se guarda el último intervalo usado |
 | CSRF y robo de sesión | Cookie `HttpOnly` y `SameSite=Strict`, token CSRF, caducidad por inactividad y absoluta |
 | Falsear la IP con cabeceras | `X-Forwarded-For` solo se acepta de proxies de confianza y se lee de derecha a izquierda |
+| Cabecera `Host` manipulada | Se valida antes de decidir por la ruta. [Prueba](backend/tests/test_host_poisoning.py) que reproduce el ataque |
 | Arrancar con la clave de ejemplo | En producción el servidor se niega a arrancar |
 | Contenedor comprometido | Usuario sin privilegios, `no-new-privileges`, límites de memoria y de procesos |
 
@@ -80,7 +81,7 @@ Para un servidor, sigue la [guía de despliegue](docs/SERVER_DEPLOYMENT.md).
 ## Pruebas
 
 ```bash
-cd backend  && pip install pytest httpx && python -m pytest   # 19
+cd backend  && pip install pytest httpx && python -m pytest   # 22
 cd frontend && npm test                                       # 51
 ```
 
