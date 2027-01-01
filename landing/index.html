@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Private Vault — Gestor de contraseñas cifrado de extremo a extremo. Self-hosted, sin terceros, sin suscripciones." />
+  <meta name="pv-app-url" content="" />
+  <meta name="theme-color" content="#2C2B29" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=6" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=6" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png?v=6" />
+  <link rel="shortcut icon" href="favicon.ico?v=6" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <title>Private Vault — Gestor de contraseñas E2EE</title>
+  <style>
+    /* ─── TOKENS & DESIGN SYSTEM ────────────────────── */
+    :root {
+      --bg:          #2C2B29;
+      --bg-2:        #232220;
+      --bg-3:        #1B1A18;
+      --bg-card:     #1E1D1B;
+      --bg-card-hover: #262522;
+      --primary:     #CB799E;
+      --primary-hi:  #DA5893;
+      --primary-lo:  #B35882;
+      --accent-pink: #F472B6;
+      --primary-glow: rgba(218,88,147,0.55);
+      --text:        #F8F8F8;
+      --text-2:      #AAA6A1;
+      --text-3:      #76726D;
+      --border:      #3A3835;
+      --border-glow: rgba(218,88,147,0.6);
+      --r:           10px;
+      --r-lg:        18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: clamp(13px, 1.8vw, 15px); }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+    h1, h2, h3, h4, .font-heading, .uppercase-title {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; font-family: inherit; }
+
+    /* ─── BARRA LATERAL DE DESPLAZAMIENTO ─── */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #181716; border-left: 1px solid rgba(58,56,53,0.4); }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--primary-hi), var(--primary));
+      border-radius: 99px; border: 2px solid #181716;
+      box-shadow: 0 0 14px rgba(218,88,147,0.7);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--accent-pink), var(--primary-hi)); }
+
+    /* ─── CANVAS RED DE PARTÍCULAS ─── */
+    #particles-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; opacity: 0.85; }
+
+    /* ─── SCROLL REVEAL BI-DIRECCIONAL ─── */
+    .reveal {
+      opacity: 0; transform: translateY(35px) scale(0.96); filter: blur(8px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), filter 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform, filter;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+
+    /* ─── NAVBAR ─── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 76px; display: flex; align-items: center;
+      background: rgba(44, 43, 41, 0.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08); padding: 0 clamp(1rem, 4vw, 2rem);
+    }
+    .nav-inner { max-width: 1240px; width: 100%; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+    .nav-brand { display: flex; align-items: center; gap: .75rem; font-size: 1.05rem; font-weight: 900; letter-spacing: .08em; color: var(--text); text-transform: uppercase; font-family: 'Montserrat', sans-serif; }
+    .nav-logo-img { height: 56px; width: auto; filter: drop-shadow(0 0 16px rgba(218,88,147,0.75)); transition: transform 0.3s ease; }
+    .nav-brand:hover .nav-logo-img { transform: scale(1.1) rotate(-3deg); }
+    .nav-brand span { color: var(--primary-hi); }
+    .nav-links { display: flex; align-items: center; gap: 1.8rem; }
+    .nav-link { font-size: .82rem; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; transition: color .25s; }
+    .nav-link:hover { color: var(--primary-hi); }
+    .btn-nav {
+      padding: .5rem 1.3rem; border-radius: var(--r); background: linear-gradient(135deg, var(--primary), var(--primary-hi));
+      color: #fff; font-size: .82rem; font-weight: 800; border: none; text-transform: uppercase; letter-spacing: .06em;
+      box-shadow: 0 0 20px rgba(218,88,147,0.4); transition: all .25s ease;
+    }
+    .btn-nav:hover { transform: translateY(-2px); box-shadow: 0 4px 25px rgba(218,88,147,0.65); }
+    @media (max-width: 600px) { .nav-link { display: none; } }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh; padding: 6.5rem clamp(1rem, 4vw, 2rem) 2.5rem;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; z-index: 1; text-align: center;
+    }
+    .hero-ring-backdrop {
+      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+      width: 580px; height: 580px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(218,88,147,0.28) 0%, rgba(203,121,158,0.08) 50%, transparent 75%);
+      pointer-events: none; filter: blur(40px); z-index: -1; animation: pulse-ring 6s ease-in-out infinite alternate;
+    }
+    @keyframes pulse-ring { 0% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.85); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } }
+
+    .hero-container { max-width: 920px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+    .hero-logo-big { height: 115px; width: auto; margin-bottom: 1.2rem; filter: drop-shadow(0 0 50px rgba(218,88,147,0.85)); animation: float-hero 5s ease-in-out infinite; }
+    @keyframes float-hero { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+
+    .author-badge-glow {
+      display: inline-flex; align-items: center; gap: .65rem; background: rgba(203,121,158,0.16);
+      border: 1px solid rgba(218,88,147,0.45); padding: .4rem 1.4rem; border-radius: 99px;
+      font-size: .82rem; font-weight: 800; color: var(--primary-hi); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1.4rem;
+      box-shadow: 0 0 30px rgba(218,88,147,0.3);
+    }
+    .author-badge-glow .pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary-hi); box-shadow: 0 0 16px var(--primary-hi); animation: pulse-dot-anim 1.8s infinite; }
+    @keyframes pulse-dot-anim { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.6; } }
+
+    .hero-title-giant {
+      font-family: 'Montserrat', sans-serif; font-size: clamp(2.6rem, 5.8vw, 4.8rem); font-weight: 900; line-height: 1.04;
+      letter-spacing: .03em; text-transform: uppercase; margin-bottom: 1.2rem; color: #fff; text-shadow: 0 0 40px rgba(0,0,0,0.8);
+    }
+    .hero-title-giant .gradient-animated {
+      display: block; background: linear-gradient(120deg, var(--primary) 0%, var(--primary-hi) 40%, var(--accent-pink) 70%, var(--primary) 100%);
+      background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine-grad 5s linear infinite; filter: drop-shadow(0 0 40px rgba(218,88,147,0.55));
+    }
+    @keyframes shine-grad { to { background-position: 200% center; } }
+
+    .hero-sub-giant { font-size: clamp(1rem, 2vw, 1.18rem); color: var(--text-2); max-width: 720px; line-height: 1.65; margin-bottom: 2.2rem; font-weight: 600; }
+    .hero-btns-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.3rem; margin-bottom: 2.4rem; }
+    
+    .btn-hero-primary {
+      display: inline-flex; align-items: center; gap: .85rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hi) 100%);
+      color: #fff; font-size: 1.05rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; padding: 1rem 2.5rem; border-radius: var(--r); border: none; box-shadow: 0 8px 40px rgba(218,88,147,0.6); transition: all .3s ease;
+    }
+    .btn-hero-primary:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 14px 60px rgba(218,88,147,0.85); }
+
+    .btn-hero-secondary {
+      display: inline-flex; align-items: center; gap: .7rem; background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; padding: .98rem 2.2rem; border-radius: var(--r); transition: all .3s ease;
+    }
+    .btn-hero-secondary:hover { border-color: var(--primary-hi); color: #fff; transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,0.5); }
+
+    .hero-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; width: 100%; max-width: 860px; }
+    .metric-card-hero { background: rgba(30, 29, 27, 0.9); border: 1px solid var(--border); backdrop-filter: blur(14px); border-radius: var(--r); padding: 1rem .9rem; text-align: center; transition: all 0.35s ease; position: relative; overflow: hidden; }
+    .metric-card-hero:hover { border-color: var(--border-glow); transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 25px rgba(218,88,147,0.25); }
+    .metric-val-hero { font-size: 1.35rem; font-weight: 900; color: var(--primary-hi); font-family: 'JetBrains Mono', monospace; }
+    .metric-lbl-hero { font-size: .74rem; color: var(--text-3); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-top: .2rem; font-family: 'Montserrat', sans-serif; }
+
+    @media (max-width: 768px) { .hero-metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ─── TRUST STRIP ─── */
+    .trust { position: relative; z-index: 1; background: var(--bg-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 1.15rem clamp(1rem, 4vw, 2rem); }
+    .trust-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 1.4rem 3.2rem; justify-content: center; }
+    .trust-item { font-size: .84rem; color: var(--text-2); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: .6rem; font-family: 'Montserrat', sans-serif; }
+    .trust-check { width: 22px; height: 22px; border-radius: 50%; background: rgba(218,88,147,0.2); color: var(--primary-hi); display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 900; flex-shrink: 0; }
+
+    /* ─── DESCARGAS ─── */
+    section { position: relative; z-index: 1; padding: 5.5rem clamp(1rem, 4vw, 2rem); }
+    .section-inner { max-width: 1240px; margin: 0 auto; }
+    .section-kicker { font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-hi); margin-bottom: .6rem; display: flex; align-items: center; gap: .6rem; font-family: 'Montserrat', sans-serif; }
+    .section-kicker::before { content: ''; width: 24px; height: 2px; background: var(--primary-hi); border-radius: 1px; }
+    .section-title { font-family: 'Montserrat', sans-serif; font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 900; letter-spacing: .02em; text-transform: uppercase; margin-bottom: .8rem; }
+    .section-sub { color: var(--text-2); max-width: 650px; line-height: 1.65; font-size: 1.05rem; font-weight: 500; }
+
+    .dl-grid-v4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 1.6rem; margin-top: 3.2rem; }
+    .dl-card-v4 { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.8rem; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    .dl-card-v4:hover { border-color: var(--border-glow); transform: translateY(-7px); box-shadow: 0 18px 45px rgba(0,0,0,0.55), 0 0 30px rgba(218,88,147,0.2); background: var(--bg-card-hover); }
+    .dl-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+    .dl-svg-icon { width: 46px; height: 46px; padding: 10px; border-radius: 12px; background: rgba(203,121,158,0.14); border: 1px solid rgba(218,88,147,0.3); fill: var(--primary-hi); transition: transform 0.35s ease; }
+    .dl-card-v4:hover .dl-svg-icon { transform: scale(1.12); background: rgba(218,88,147,0.25); }
+    .dl-badge-version { font-size: .7rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--primary-hi); background: rgba(218,88,147,0.12); border: 1px solid rgba(218,88,147,0.25); padding: .2rem .6rem; border-radius: 6px; }
+    .dl-card-title { font-family: 'Montserrat', sans-serif; font-size: 1.45rem; font-weight: 900; color: #fff; text-transform: uppercase; margin-bottom: .3rem; }
+    .dl-card-desc { font-size: .88rem; color: var(--text-2); line-height: 1.6; margin-bottom: 1.6rem; font-weight: 500; }
+    .dl-btn-v4 { width: 100%; padding: .9rem 1.2rem; border-radius: var(--r); border: none; font-size: .88rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; gap: .6rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hi) 100%); color: #fff; box-shadow: 0 5px 22px rgba(218,88,147,0.35); transition: all .3s ease; cursor: pointer; }
+    .dl-btn-v4:hover { box-shadow: 0 8px 32px rgba(218,88,147,0.65); transform: translateY(-2px); }
+    .my-device-ribbon { position: absolute; top: 0; right: 0; background: var(--primary-hi); color: #fff; font-size: .62rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; padding: .3rem .9rem; border-bottom-left-radius: 10px; font-family: 'Montserrat', sans-serif; box-shadow: 0 0 16px rgba(218,88,147,0.7); }
+
+    /* ─── QUE INCLUYE ─── */
+    .feat-section { background: var(--bg-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 1.6rem; margin-top: 3.2rem; }
+    .feat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 2.2rem; position: relative; overflow: hidden; transition: all 0.35s ease; }
+    .feat-card:hover { border-color: var(--border-glow); transform: translateY(-5px); box-shadow: 0 14px 40px rgba(0,0,0,0.4), 0 0 30px rgba(203,121,158,0.15); }
+    .feat-number { font-size: 2.5rem; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--primary-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: .8rem; font-family: 'JetBrains Mono', monospace; }
+    .feat-title { font-family: 'Montserrat', sans-serif; font-size: 1.25rem; font-weight: 900; color: #fff; text-transform: uppercase; margin-bottom: .5rem; }
+    .feat-desc { font-size: .9rem; color: var(--text-2); line-height: 1.65; font-weight: 500; }
+
+    /* ─── GUÍA DE INSTALACIÓN ─── */
+    .guide-tabs { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2.2rem; margin-bottom: 1.8rem; }
+    .guide-tab { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-2); font-size: .84rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-family: 'Montserrat', sans-serif; padding: .55rem 1.3rem; border-radius: 99px; transition: all .25s; }
+    .guide-tab:hover { border-color: var(--primary-hi); color: #fff; }
+    .guide-tab.active { background: var(--primary-hi); border-color: var(--primary-hi); color: #fff; box-shadow: 0 0 20px rgba(218,88,147,0.5); }
+    .guide-panel { display: none; }
+    .guide-panel.active { display: flex; flex-direction: column; gap: 1rem; }
+    .step-card { display: flex; gap: 1.4rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.6rem 1.8rem; transition: border-color 0.3s ease; }
+    .step-card:hover { border-color: var(--border-glow); }
+    .step-num { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-hi)); color: #fff; font-size: 1.1rem; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(218,88,147,0.5); }
+    .step-content { flex: 1; }
+    .step-head { font-family: 'Montserrat', sans-serif; font-size: 1.05rem; font-weight: 900; color: #fff; text-transform: uppercase; margin-bottom: .25rem; }
+    .step-text { font-size: .88rem; color: var(--text-2); line-height: 1.65; font-weight: 500; }
+    .step-text code { background: rgba(203,121,158,0.15); border: 1px solid rgba(218,88,147,0.3); padding: .18rem .5rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; color: var(--primary-hi); font-size: .82em; }
+    .step-tip { margin-top: .6rem; background: rgba(218,88,147,0.08); border-left: 3px solid var(--primary-hi); padding: .6rem 1rem; border-radius: 4px; font-size: .84rem; color: var(--text); font-weight: 600; }
+
+    /* ─── WEB ACCESS BLOCK ─── */
+    .web-access-box { margin-top: 2.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 3.5rem 2.5rem; text-align: center; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+    .web-url-badge { display: inline-block; background: var(--bg-2); border: 1px solid var(--border-glow); padding: .6rem 1.8rem; border-radius: 99px; font-family: 'JetBrains Mono', monospace; color: var(--primary-hi); font-size: .95rem; margin: 1.4rem 0 2rem; }
+
+    /* ─── BOTÓN Y MODAL FLOTANTE DE AYUDA / SOPORTE ─── */
+    .support-floating-btn {
+      position: fixed; bottom: 24px; right: 24px; z-index: 99;
+      display: flex; align-items: center; gap: .7rem;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hi) 100%);
+      color: #fff; padding: .85rem 1.5rem; border-radius: 99px; border: none;
+      font-family: 'Montserrat', sans-serif; font-size: .88rem; font-weight: 900;
+      text-transform: uppercase; letter-spacing: .06em;
+      box-shadow: 0 8px 30px rgba(218,88,147,0.65), 0 0 0 2px rgba(255,255,255,0.15);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      cursor: pointer;
+    }
+    .support-floating-btn:hover {
+      transform: translateY(-4px) scale(1.05);
+      box-shadow: 0 12px 40px rgba(218,88,147,0.9);
+    }
+    .support-floating-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* MODAL DE AYUDA OVERLAY */
+    .support-modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem; opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .support-modal-overlay.open {
+      opacity: 1; pointer-events: auto;
+    }
+    .support-modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--r-lg);
+      max-width: 580px; width: 100%;
+      max-height: 88vh;
+      max-height: 88dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 2.2rem; position: relative;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.8), 0 0 40px rgba(218,88,147,0.25);
+      transform: translateY(30px) scale(0.95);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary-hi) rgba(24, 23, 22, 0.6);
+    }
+    .support-modal-card::-webkit-scrollbar {
+      width: 7px;
+    }
+    .support-modal-card::-webkit-scrollbar-track {
+      background: rgba(24, 23, 22, 0.6);
+      border-radius: 99px;
+    }
+    .support-modal-card::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--primary-hi), var(--primary));
+      border-radius: 99px;
+      box-shadow: 0 0 8px rgba(218,88,147,0.6);
+    }
+    .support-modal-overlay.open .support-modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .support-modal-close {
+      position: absolute; top: 18px; right: 18px;
+      background: var(--bg-2); border: 1px solid var(--border);
+      color: var(--text-2); width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 800; transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .support-modal-close:hover { color: #fff; border-color: var(--primary-hi); background: var(--primary-hi); }
+
+    .support-modal-title {
+      font-family: 'Montserrat', sans-serif; font-size: 1.35rem; font-weight: 900;
+      color: #fff; text-transform: uppercase; margin-bottom: .4rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .support-modal-sub {
+      font-size: .86rem; color: var(--text-2); margin-bottom: 1.6rem; line-height: 1.55;
+    }
+
+    .form-group { margin-bottom: 1.2rem; text-align: left; }
+    .form-label {
+      display: block; font-family: 'Montserrat', sans-serif; font-size: .75rem;
+      font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--primary-hi); margin-bottom: .4rem;
+    }
+    .form-input, .form-textarea {
+      width: 100%; background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: .75rem 1rem; color: #fff;
+      font-family: 'Space Grotesk', sans-serif; font-size: .9rem;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .form-input:focus, .form-textarea:focus {
+      outline: none; border-color: var(--primary-hi);
+      box-shadow: 0 0 14px rgba(218,88,147,0.35);
+    }
+    .form-textarea { resize: vertical; min-height: 100px; }
+
+    /* AVISO FLOTANTE (TOAST) */
+    .pv-toast {
+      position: fixed; bottom: 88px; right: 24px; z-index: 1100;
+      max-width: 400px; background: var(--bg-card); border: 1px solid var(--border-glow);
+      color: var(--text); padding: 1rem 1.25rem; border-radius: var(--r);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.65); font-size: .86rem; line-height: 1.5;
+      opacity: 0; pointer-events: none; transform: translateY(12px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .pv-toast.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .pv-toast-title { font-weight: 800; color: var(--primary-hi); margin-bottom: .25rem; text-transform: uppercase; font-size: .78rem; letter-spacing: .05em; }
+    .form-status {
+      margin-top: .9rem; padding: .75rem 1rem; border-radius: var(--r);
+      font-size: .84rem; line-height: 1.5; display: none;
+    }
+    .form-status.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
+    .form-status.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+
+    .btn-submit-support {
+      width: 100%; padding: .95rem; margin-top: .8rem;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hi) 100%);
+      color: #fff; border: none; border-radius: var(--r);
+      font-family: 'Montserrat', sans-serif; font-size: .95rem; font-weight: 900;
+      text-transform: uppercase; letter-spacing: .08em;
+      box-shadow: 0 6px 25px rgba(218,88,147,0.45);
+      transition: all 0.3s ease; cursor: pointer;
+    }
+    .btn-submit-support:hover { transform: translateY(-2px); box-shadow: 0 10px 35px rgba(218,88,147,0.7); }
+
+    /* FOOTER */
+    footer { position: relative; z-index: 1; background: #181716; border-top: 1px solid var(--border); padding: 3.5rem clamp(1rem, 4vw, 2rem); }
+    .footer-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.8rem; }
+    .footer-brand-wrap { display: flex; align-items: center; gap: 1.2rem; }
+    .footer-logo-img { height: 46px; width: auto; }
+    .footer-title { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; font-weight: 900; color: #fff; text-transform: uppercase; }
+    .footer-author { font-size: .88rem; color: var(--primary-hi); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; margin-top: .2rem; font-family: 'Montserrat', sans-serif; }
+    .footer-rights { font-size: .82rem; color: var(--text-3); text-align: right; line-height: 1.6; font-weight: 500; }
+
+    @media (max-width: 850px) { .footer-inner { flex-direction: column; align-items: flex-start; } .footer-rights { text-align: left; } }
+    @media (max-width: 600px) {
+      .support-modal-overlay {
+        padding: 0.6rem 0.4rem;
+        align-items: center;
+      }
+      .support-modal-card {
+        padding: 1.4rem 1.1rem;
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-radius: var(--r);
+      }
+      .support-modal-title {
+        font-size: 1.15rem;
+      }
+      .support-modal-sub {
+        font-size: 0.8rem;
+        margin-bottom: 1.1rem;
+      }
+      .form-group {
+        margin-bottom: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PARTÍCULAS CANVAS -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- ══ BOTÓN FLOTANTE DE AYUDA / SOPORTE ════════════════ -->
+  <button class="support-floating-btn" onclick="toggleSupportModal(true)" aria-label="Solicitar ayuda">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+    <span>¿NECESITAS AYUDA?</span>
+  </button>
+
+  <!-- ══ VENTANA MODAL FLOTANTE DE AYUDA ══════════════════ -->
+  <div class="support-modal-overlay" id="support-modal" onclick="if(event.target===this) toggleSupportModal(false)">
+    <div class="support-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="support-modal-close" onclick="toggleSupportModal(false)" aria-label="Cerrar ventana">&times;</button>
+      
+      <div class="support-modal-title" id="modal-title">
+        <svg style="width:24px; height:24px; fill:var(--primary-hi);" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+        <span>SOLICITUD DE AYUDA TÉCNICA</span>
+      </div>
+      
+      <p class="support-modal-sub">
+        Escribe tus datos y explica tu duda o problema. Tu solicitud se enviará directamente a la bandeja de entrada del Administrador dentro del panel de Administración de Private Vault.
+      </p>
+
+      <form id="support-form" onsubmit="handleSupportSubmit(event)">
+        <!-- DATOS DEL SOLICITANTE -->
+        <div class="form-group">
+          <label class="form-label" for="supp-sender">QUIEN SOLICITA LA AYUDA (NOMBRE / EMAIL / USUARIO)</label>
+          <input type="text" id="supp-sender" class="form-input" maxlength="120" placeholder="Ej. Juan Pérez (juan@ejemplo.com)" required />
+        </div>
+
+        <!-- TÍTULO / ASUNTO -->
+        <div class="form-group">
+          <label class="form-label" for="supp-title">ASUNTO O TÍTULO BREVE DE LA DUDA</label>
+          <input type="text" id="supp-title" class="form-input" maxlength="120" placeholder="Ej. Duda con la sincronización en el móvil" required />
+        </div>
+
+        <!-- EXPLICACIÓN DETALLADA -->
+        <div class="form-group">
+          <label class="form-label" for="supp-desc">EXPLICACIÓN DETALLADA DE LO QUE PASA O TU CONSULTA</label>
+          <textarea id="supp-desc" class="form-textarea" maxlength="3600" placeholder="Describe detalladamente qué problema tienes o qué necesitas saber..." required></textarea>
+        </div>
+
+        <button type="submit" id="supp-submit-btn" class="btn-submit-support">ENVIAR SOLICITUD DE AYUDA</button>
+        <div id="supp-status" class="form-status" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AVISO FLOTANTE -->
+  <div id="pv-toast" class="pv-toast" role="status" aria-live="polite">
+    <div id="pv-toast-title" class="pv-toast-title"></div>
+    <div id="pv-toast-body"></div>
+  </div>
+
+  <!-- ══ NAVBAR ══════════════════════════════════════════ -->
+  <nav class="nav" role="navigation" aria-label="Navegación principal">
+    <div class="nav-inner">
+      <a href="#" class="nav-brand">
+        <img src="logo.png" alt="Private Vault Logo" class="nav-logo-img" />
+        PRIVATE <span>VAULT</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="#descargar">DESCARGAS</a>
+        <a class="nav-link" href="#caracteristicas">CARACTERÍSTICAS</a>
+        <a class="nav-link" href="#instalar">INSTALACIÓN</a>
+        <button class="nav-link" onclick="toggleSupportModal(true)" style="background:none; border:none; cursor:pointer;">AYUDA</button>
+        <a class="btn-nav pv-app-link" href="#" target="_blank" rel="noopener noreferrer">ABRIR APP</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══ HERO SECTION PANTALLA PRINCIPAL ════════════════ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-ring-backdrop"></div>
+
+    <div class="hero-container">
+
+      <img src="logo.png" alt="Private Vault Logo Monumental" class="hero-logo-big" />
+      
+      <div class="author-badge-glow">
+        <span class="pulse-dot"></span>
+        DESARROLLADO POR JOSE ANTONIO MARTÍNEZ OLMOS
+      </div>
+      
+      <h1 class="hero-title-giant" id="hero-title">
+        TUS CONTRASEÑAS
+        <span class="gradient-animated">TU SERVIDOR</span>
+        TU CONTROL
+      </h1>
+
+      <p class="hero-sub-giant">
+        Gestor de contraseñas cifrado de extremo a extremo (E2EE) autoalojado. Tus datos se cifran en tu propio dispositivo y jamás abandonan tu servidor personal.
+      </p>
+
+      <div class="hero-btns-row">
+        <button class="btn-hero-primary" id="hero-dl-btn" onclick="heroDownload()">
+          DESCARGAR APLICACIÓN
+        </button>
+        <a class="btn-hero-secondary pv-app-link" href="#" target="_blank" rel="noopener noreferrer">
+          ACCESO WEB DIRECTO
+        </a>
+      </div>
+
+      <!-- MATRIZ DE MÉTRICAS COMPACTA -->
+      <div class="hero-metrics-grid">
+        <div class="metric-card-hero">
+          <div class="metric-val-hero">AES-256</div>
+          <div class="metric-lbl-hero">CIFRADO GCM</div>
+        </div>
+        <div class="metric-card-hero">
+          <div class="metric-val-hero">ARGON2ID</div>
+          <div class="metric-lbl-hero">KDF ROBUSTO</div>
+        </div>
+        <div class="metric-card-hero">
+          <div class="metric-val-hero">E2EE</div>
+          <div class="metric-lbl-hero">ZERO KNOWLEDGE</div>
+        </div>
+        <div class="metric-card-hero">
+          <div class="metric-val-hero">100%</div>
+          <div class="metric-lbl-hero">SELF-HOSTED</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ TRUST STRIP ═════════════════════════════════════ -->
+  <div class="trust" role="list" aria-label="Garantías de Seguridad">
+    <div class="trust-inner">
+      <div class="trust-item" role="listitem"><div class="trust-check">✓</div> CIFRADO AES-256-GCM EN EL CLIENTE</div>
+      <div class="trust-item" role="listitem"><div class="trust-check">✓</div> SERVIDOR PROPIO SIN TERCEROS</div>
+      <div class="trust-item" role="listitem"><div class="trust-check">✓</div> DERIVACIÓN DE CLAVE ARGON2ID</div>
+      <div class="trust-item" role="listitem"><div class="trust-check">✓</div> CREADO POR JOSE ANTONIO MARTÍNEZ OLMOS</div>
+    </div>
+  </div>
+
+  <!-- ══ DESCARGAS REDISEÑADAS PREMIUM ═════════════════ -->
+  <section id="descargar" aria-labelledby="dl-title">
+    <div class="section-inner">
+      <div class="reveal">
+        <p class="section-kicker">ECOSISTEMA MULTIPLATAFORMA</p>
+        <h2 class="section-title" id="dl-title">DESCARGA PRIVATE VAULT</h2>
+        <p class="section-sub">Aplicaciones nativas optimizadas para cada sistema operativo. Mapeadas directamente con la bóveda cifrada de tu servidor.</p>
+      </div>
+
+      <div class="dl-grid-v4" id="dl-grid" role="list">
+
+        <!-- Windows -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-win">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4h-13.051M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-13.051-1.851"/></svg>
+              <span class="dl-badge-version">v2.0.0 · Setup.exe</span>
+            </div>
+            <div class="dl-card-title">WINDOWS</div>
+            <div class="dl-card-desc">Instalador nativo ejecutable para Windows 10/11 con auto-sincronización y cifrado local en segundo plano.</div>
+          </div>
+          <button class="dl-btn-v4" onclick="dl('downloads/PrivateVault-Setup.exe','PrivateVault-Setup.exe')">DESCARGAR PARA WINDOWS</button>
+        </div>
+
+        <!-- macOS -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-mac">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.32c.62-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.63 1.34-.56.65-.99 1.71-.86 2.73 1.01.08 2.05-.51 2.57-1.22z"/></svg>
+              <span class="dl-badge-version">v2.0.0 · DMG</span>
+            </div>
+            <div class="dl-card-title">MACOS</div>
+            <div class="dl-card-desc">Imagen de disco optimizada para Apple Silicon (M1/M2/M3) y procesadores Intel. Integración nativa.</div>
+          </div>
+          <button class="dl-btn-v4" onclick="dl('downloads/PrivateVault.dmg','PrivateVault.dmg')">DESCARGAR PARA MACOS</button>
+        </div>
+
+        <!-- Linux -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-lin">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zM6.5 11.25L9.25 14 6.5 16.75l1.25 1.25 4-4-4-4-1.25 1.25zM12 16h5v2h-5v-2z"/></svg>
+              <span class="dl-badge-version">v2.0.0 · AppImage / DEB</span>
+            </div>
+            <div class="dl-card-title">LINUX</div>
+            <div class="dl-card-desc">Paquete autoejecutable universal (.AppImage) o paquete .deb compatible con Ubuntu, Debian, Arch Linux y Fedora.</div>
+          </div>
+          <button class="dl-btn-v4" onclick="dl('downloads/PrivateVault.AppImage','PrivateVault.AppImage')">DESCARGAR APPIMAGE</button>
+        </div>
+
+        <!-- Android -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-and">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M6 18c0 .55.45 1 1 1h1v3c0 .55.45 1 1 1s1-.45 1-1v-3h4v3c0 .55.45 1 1 1s1-.45 1-1v-3h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.76 1.23 12.91 1 12 1c-.91 0-1.76.23-2.64.63L7.88.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.3 1.3C6.75 3.26 5.5 5.01 5.5 7h13c0-1.99-1.25-3.74-2.97-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>
+              <span class="dl-badge-version">v2.0.0 · PWA / APK</span>
+            </div>
+            <div class="dl-card-title">ANDROID</div>
+            <div class="dl-card-desc">Instálala al instante como aplicación PWA desde Chrome/Brave (sin Play Store) o descarga el APK nativo si tu servidor lo aloja.</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:.55rem;">
+            <button class="dl-btn-v4" onclick="showGuide('and');document.getElementById('instalar').scrollIntoView({behavior:'smooth'})">INSTALAR PWA / VER GUÍA</button>
+            <button id="btn-dl-apk" class="dl-btn-v4" style="display:none; background:var(--bg-2); border:1px solid var(--border-glow);" onclick="dl('downloads/PrivateVault.apk','PrivateVault.apk')">DESCARGAR APK NATIVO</button>
+          </div>
+        </div>
+
+        <!-- Extensión Navegador -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-ext">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
+              <span class="dl-badge-version">v2.1.0 · Vivaldi / MV3 ZIP</span>
+            </div>
+            <div class="dl-card-title">EXTENSIÓN VIVALDI / CHROME</div>
+            <div class="dl-card-desc">Estilo NordPass, ultraligera (0% RAM en reposo), con carpetas, búsquedas recientes, 2FA TOTP en vivo y autocompletado E2EE para Vivaldi, Chrome, Brave y Edge.</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:.55rem;">
+            <button class="dl-btn-v4" onclick="dl('downloads/PrivateVault-Extension.zip','PrivateVault-Extension.zip')">DESCARGAR EXTENSIÓN (.ZIP)</button>
+            <button class="dl-btn-v4" style="background:var(--bg-2); border:1px solid var(--border-glow);" onclick="showGuide('ext');document.getElementById('instalar').scrollIntoView({behavior:'smooth'})">VER GUÍA VIVALDI / CHROME</button>
+          </div>
+        </div>
+
+        <!-- iPhone -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-ios">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+              <span class="dl-badge-version">PWA · iOS App</span>
+            </div>
+            <div class="dl-card-title">IPHONE / IPAD</div>
+            <div class="dl-card-desc">Instalación en un toque mediante Progressive Web App (PWA) ejecutada en modo pantalla completa sin Safari.</div>
+          </div>
+          <button class="dl-btn-v4" onclick="showGuide('ios');document.getElementById('instalar').scrollIntoView({behavior:'smooth'})">VER GUÍA IOS</button>
+        </div>
+
+        <!-- Web -->
+        <div class="dl-card-v4 reveal" role="listitem" id="card-web">
+          <div>
+            <div class="dl-card-header">
+              <svg class="dl-svg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+              <span class="dl-badge-version">HTTP / HTTPS</span>
+            </div>
+            <div class="dl-card-title">ACCESO WEB</div>
+            <div class="dl-card-desc">Conexión directa e instantánea desde cualquier navegador moderno sin necesidad de instalar archivos.</div>
+          </div>
+          <a class="dl-btn-v4 pv-app-link" href="#" target="_blank" rel="noopener noreferrer">ABRIR BÓVEDA WEB</a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ QUE INCLUYE ══ -->
+  <section id="caracteristicas" class="feat-section" aria-labelledby="feat-title">
+    <div class="section-inner">
+      <div class="reveal">
+        <p class="section-kicker">CAPACIDADES DEL SISTEMA</p>
+        <h2 class="section-title" id="feat-title">QUÉ INCLUYE PRIVATE VAULT</h2>
+        <p class="section-sub">Diseñado por Jose Antonio Martínez Olmos para ofrecer la máxima privacidad y rendimiento sin depender de servidores ajenos.</p>
+      </div>
+
+      <div class="feat-grid" role="list">
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">01</div>
+          <div class="feat-title">CIFRADO AES-256-GCM</div>
+          <div class="feat-desc">Arquitectura Cero-Conocimiento. Las credenciales se cifran en tu navegador antes de guardarse en el servidor.</div>
+        </div>
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">02</div>
+          <div class="feat-title">AUDITORÍA HIBP & SALUD</div>
+          <div class="feat-desc">Comprobación automática de contraseñas filtradas en brechas globales manteniendo tu privacidad intacta.</div>
+        </div>
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">03</div>
+          <div class="feat-title">ARCHIVOS ADJUNTOS CIFRADOS</div>
+          <div class="feat-desc">Guarda documentos sensibles, imágenes y archivos protegidos bajo la misma clave maestra de tu bóveda.</div>
+        </div>
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">04</div>
+          <div class="feat-title">MÚLTIPLES TIPOS DE ENTRADA</div>
+          <div class="feat-desc">Gestión completa de credenciales web, notas confidenciales, tarjetas bancarias, identidades y redes Wi-Fi.</div>
+        </div>
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">05</div>
+          <div class="feat-title">HISTORIAL Y RECUPERACIÓN</div>
+          <div class="feat-desc">Control de versiones integrado para recuperar contraseñas anteriores modificadas por error en cualquier momento.</div>
+        </div>
+        <div class="feat-card reveal" role="listitem">
+          <div class="feat-number">06</div>
+          <div class="feat-title">GENERADOR DE ALTA ENTROPÍA</div>
+          <div class="feat-desc">Crea claves criptográficamente seguras con parámetros personalizables de longitud y tipos de caracteres.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ GUÍA DE INSTALACIÓN PASO A PASO ══ -->
+  <section id="instalar" aria-labelledby="guide-title">
+    <div class="section-inner">
+      <div class="reveal">
+        <p class="section-kicker">INSTRUCCIONES PASO A PASO</p>
+        <h2 class="section-title" id="guide-title">GUÍA DE INSTALACIÓN DETALLADA</h2>
+        <p class="section-sub">Selecciona tu sistema operativo o dispositivo para ver el tutorial paso a paso explicativo sin margen de duda.</p>
+      </div>
+
+      <div class="guide-tabs" role="tablist">
+        <button class="guide-tab active" id="tab-win" role="tab" onclick="showGuide('win')">WINDOWS</button>
+        <button class="guide-tab" id="tab-mac" role="tab" onclick="showGuide('mac')">MACOS</button>
+        <button class="guide-tab" id="tab-lin" role="tab" onclick="showGuide('lin')">LINUX</button>
+        <button class="guide-tab" id="tab-and" role="tab" onclick="showGuide('and')">ANDROID</button>
+        <button class="guide-tab" id="tab-ios" role="tab" onclick="showGuide('ios')">IPHONE / IPAD</button>
+        <button class="guide-tab" id="tab-ext" role="tab" onclick="showGuide('ext')">EXTENSIÓN</button>
+      </div>
+
+      <div class="guide-panel active" id="panel-win">
+        <div class="step-card reveal"><div class="step-num">1</div><div class="step-content"><div class="step-head">DESCARGAR EL INSTALADOR OFICIAL</div><div class="step-text">Haz clic en el botón rosa <strong>"DESCARGAR PARA WINDOWS"</strong> de la sección superior. El archivo <code>PrivateVault-Setup.exe</code> se guardará en tu carpeta de Descargas.</div></div></div>
+        <div class="step-card reveal"><div class="step-num">2</div><div class="step-content"><div class="step-head">ABRIR EL INSTALADOR Y AVISO DE SMARTSCREEN</div><div class="step-text">Haz doble clic sobre <code>PrivateVault-Setup.exe</code>. Si Windows muestra un aviso de <em>SmartScreen</em>, haz clic en el enlace <strong>"Más información"</strong> y luego en <strong>"Ejecutar de todas formas"</strong>.</div><div class="step-tip">💡 Es una aplicación privada autoalojada no firmada comercialmente.</div></div></div>
+        <div class="step-card reveal"><div class="step-num">3</div><div class="step-content"><div class="step-head">COMPLETAR EL ASISTENTE DE INSTALACIÓN</div><div class="step-text">Sigue los pasos en pantalla pulsando <strong>"Siguiente"</strong> hasta finalizar. Se creará un acceso directo en tu Escritorio.</div></div></div>
+        <div class="step-card reveal"><div class="step-num">4</div><div class="step-content"><div class="step-head">CONECTAR CON TU SERVIDOR E INICIAR SESIÓN</div><div class="step-text">Abre <strong>Private Vault</strong>, escribe la URL de tu servidor (<code class="pv-app-url-text"></code>) e inicia sesión con tu usuario y clave maestra.</div></div></div>
+      </div>
+
+      <div class="guide-panel" id="panel-mac">
+        <div class="step-card"><div class="step-num">1</div><div class="step-content"><div class="step-head">DESCARGAR LA IMAGEN DE DISCO .DMG</div><div class="step-text">Pulsa en <strong>"DESCARGAR PARA MACOS"</strong> para obtener <code>PrivateVault.dmg</code>.</div></div></div>
+        <div class="step-card"><div class="step-num">2</div><div class="step-content"><div class="step-head">INSTALAR EN LA CARPETA APLICACIONES</div><div class="step-text">Abre el <code>.dmg</code> y arrastra el icono de Private Vault a tu carpeta Aplicaciones.</div></div></div>
+        <div class="step-card"><div class="step-num">3</div><div class="step-content"><div class="step-head">PERMISO DE SEGURIDAD MACOS</div><div class="step-text">Si macOS lo solicita, ve a <strong>Ajustes del Sistema → Privacidad y Seguridad → Abrir de todas formas</strong>.</div></div></div>
+        <div class="step-card"><div class="step-num">4</div><div class="step-content"><div class="step-head">VINCULAR CON TU SERVIDOR</div><div class="step-text">Introduce la dirección HTTPS de tu servidor Private Vault (<code class="pv-app-url-text"></code>) al iniciar la app.</div></div></div>
+      </div>
+
+      <div class="guide-panel" id="panel-lin">
+        <div class="step-card"><div class="step-num">1</div><div class="step-content"><div class="step-head">DESCARGAR EL PAQUETE PORTÁTIL APPIMAGE</div><div class="step-text">Obtén <code>PrivateVault.AppImage</code> desde las descargas (también disponible como paquete <code>.deb</code> en Releases).</div></div></div>
+        <div class="step-card"><div class="step-num">2</div><div class="step-content"><div class="step-head">OTORGAR PERMISOS DE EJECUCIÓN</div><div class="step-text">Ejecuta en la terminal: <code>chmod +x PrivateVault.AppImage</code>.</div></div></div>
+        <div class="step-card"><div class="step-num">3</div><div class="step-content"><div class="step-head">LANZAR Y CONECTAR AL SERVIDOR</div><div class="step-text">Ejecuta <code>./PrivateVault.AppImage</code> e introduce la URL de tu servidor (<code class="pv-app-url-text"></code>).</div></div></div>
+      </div>
+
+      <div class="guide-panel" id="panel-and">
+        <div class="step-card"><div class="step-num">1</div><div class="step-content"><div class="step-head">ABRIR EN GOOGLE CHROME O BRAVE</div><div class="step-text">Abre <code class="pv-app-url-text"></code> desde <strong>Google Chrome</strong> o <strong>Brave</strong> en tu dispositivo Android.</div></div></div>
+        <div class="step-card"><div class="step-num">2</div><div class="step-content"><div class="step-head">AÑADIR A LA PANTALLA DE INICIO (PWA)</div><div class="step-text">Pulsa el menú <strong>⋮</strong> (arriba a la derecha) y selecciona <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</div></div></div>
+        <div class="step-card"><div class="step-num">3</div><div class="step-content"><div class="step-head">USAR COMO APP INDEPENDIENTE (O APK NATIVO)</div><div class="step-text">Abre el icono creado desde tu pantalla de inicio con cifrado E2EE local. Si el administrador ha publicado <code>PrivateVault.apk</code>, también podrás instalar el APK nativo y escribir la URL del servidor al abrirlo.</div></div></div>
+      </div>
+
+      <div class="guide-panel" id="panel-ios">
+        <div class="step-card"><div class="step-num">1</div><div class="step-content"><div class="step-head">ABRIR EL NAVEGADOR SAFARI</div><div class="step-text">En tu iPhone o iPad, abre la app <strong>Safari</strong> (iOS requiere Safari para instalar aplicaciones PWA).</div></div></div>
+        <div class="step-card"><div class="step-num">2</div><div class="step-content"><div class="step-head">NAVEGAR A LA DIRECCIÓN DE TU SERVIDOR</div><div class="step-text">Introduce la URL web <code class="pv-app-url-text"></code> en la barra de direcciones.</div></div></div>
+        <div class="step-card"><div class="step-num">3</div><div class="step-content"><div class="step-head">SELECCIONAR "AÑADIR A PANTALLA DE INICIO"</div><div class="step-text">Toca el botón <strong>Compartir</strong> (<code>□↑</code>) → <strong>Añadir a pantalla de inicio</strong> → <strong>Añadir</strong>. Se abrirá en pantalla completa como app nativa.</div></div></div>
+      </div>
+
+      <div class="guide-panel" id="panel-ext">
+        <div class="step-card"><div class="step-num">1</div><div class="step-content"><div class="step-head">DESCARGAR Y DESCOMPRIMIR EN UNA CARPETA FIJA</div><div class="step-text">Pulsa <strong>"DESCARGAR EXTENSIÓN (.ZIP)"</strong> para bajar <code>PrivateVault-Extension.zip</code> y extráelo en una carpeta permanente (por ejemplo <code>Documentos/PrivateVault-Extension</code>).</div><div class="step-tip">⚠️ No muevas ni borres esa carpeta después: Vivaldi y Chrome cargan la extensión directamente desde ella.</div></div></div>
+        <div class="step-card"><div class="step-num">2</div><div class="step-content"><div class="step-head">ABRIR EXTENSIONES Y ACTIVAR MODO DE DESARROLLADOR</div><div class="step-text">En <strong>Vivaldi</strong> abre <code>vivaldi:extensions</code> (en Chrome <code>chrome://extensions</code>, en Brave <code>brave://extensions</code> o en Edge <code>edge://extensions</code>) y activa el interruptor <strong>Modo de desarrollador</strong> arriba a la derecha.</div></div></div>
+        <div class="step-card"><div class="step-num">3</div><div class="step-content"><div class="step-head">CARGAR LA EXTENSIÓN DESCOMPRIMIDA</div><div class="step-text">Pulsa <strong>Cargar desempaquetado</strong> (o <em>Cargar descomprimida</em>) y selecciona la carpeta que contiene directamente el archivo <code>manifest.json</code>. Fija el icono de Private Vault en la barra de herramientas del navegador.</div></div></div>
+        <div class="step-card"><div class="step-num">4</div><div class="step-content"><div class="step-head">CONECTAR CON TU SERVIDOR PRIVADO</div><div class="step-text">Haz clic en el icono de Private Vault, introduce la URL <code class="pv-app-url-text"></code>, tu usuario y tu contraseña maestra, y acepta el permiso de conexión cuando el navegador lo pida. ¡Listo! Tendrás tus carpetas, búsquedas recientes, 2FA en vivo y autocompletado E2EE con <strong>0% RAM en reposo</strong>.</div></div></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ ACCESO WEB DIRECTO ══ -->
+  <section>
+    <div class="section-inner">
+      <div class="web-access-box reveal">
+        <h2 class="section-title">ACCESO WEB INSTANTÁNEO</h2>
+        <p class="section-sub">Entra directamente a tu bóveda personal desde cualquier navegador con cifrado completo cliente-servidor.</p>
+        <div class="web-url-badge pv-app-url-text"></div>
+        <a class="btn-hero-primary pv-app-link" href="#" target="_blank" rel="noopener noreferrer">ABRIR PRIVATE VAULT WEB</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ FOOTER CON FIRMA AUTOR ══ -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand-wrap">
+        <img src="logo.png" alt="Private Vault Logo" class="footer-logo-img" />
+        <div>
+          <div class="footer-title">PRIVATE VAULT</div>
+          <div class="footer-author">DESARROLLADO POR JOSE ANTONIO MARTÍNEZ OLMOS</div>
+        </div>
+      </div>
+      <div class="footer-rights">
+        BÓVEDA CIFRADA E2EE · LOCAL-FIRST · SELF-HOSTED<br>
+        TODOS LOS DERECHOS RESERVADOS © JOSE ANTONIO MARTÍNEZ OLMOS
+      </div>
+    </div>
+  </footer>
+
+  <!-- ══ SCRIPTS DE LA PÁGINA ══ -->
+  <script>
+    /* ── RESOLUCIÓN AUTOMÁTICA DE URL DE LA APP ── */
+    function resolveAppUrl() {
+      const meta = document.querySelector('meta[name="pv-app-url"]');
+      const configured = meta ? meta.getAttribute('content').trim() : '';
+      if (configured) return configured.replace(/\/+$/, '');
+      const loc = window.location;
+      if (loc.port === '8081') {
+        return loc.protocol + '//' + loc.hostname + ':8080';
+      }
+      if (/^(descargas|downloads|landing|www)\./i.test(loc.hostname)) {
+        return loc.protocol + '//' + loc.hostname.replace(/^(descargas|downloads|landing|www)\./i, 'app.') + (loc.port ? ':' + loc.port : '');
+      }
+      return loc.origin;
+    }
+
+    const PV_APP_URL = resolveAppUrl();
+    document.querySelectorAll('.pv-app-link').forEach(el => { el.setAttribute('href', PV_APP_URL); });
+    document.querySelectorAll('.pv-app-url-text').forEach(el => { el.textContent = PV_APP_URL; });
+
+    /* ── TOAST NO INTRUSIVO ── */
+    let toastTimer = null;
+    function showToast(title, message) {
+      const box = document.getElementById('pv-toast');
+      document.getElementById('pv-toast-title').textContent = title;
+      document.getElementById('pv-toast-body').textContent = message;
+      box.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 6500);
+    }
+
+    /* ── GESTIÓN DEL MODAL DE SOPORTE ── */
+    function toggleSupportModal(show) {
+      const modal = document.getElementById('support-modal');
+      const status = document.getElementById('supp-status');
+      if (status) { status.className = 'form-status'; status.textContent = ''; }
+      if (show) {
+        modal.classList.add('open');
+      } else {
+        modal.classList.remove('open');
+      }
+    }
+
+    async function handleSupportSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('supp-submit-btn');
+      const status = document.getElementById('supp-status');
+      const sender = document.getElementById('supp-sender').value.trim();
+      const title = document.getElementById('supp-title').value.trim();
+      const desc = document.getElementById('supp-desc').value.trim();
+
+      if (!sender || !title || !desc) {
+        status.className = 'form-status err';
+        status.textContent = 'Por favor, rellena todos los campos del formulario.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'ENVIANDO AL ADMINISTRADOR...';
+      status.className = 'form-status';
+      status.textContent = '';
+
+      const payload = {
+        username: sender.slice(0, 120),
+        request_type: "Asistencia Web (Landing)",
+        message: ("ASUNTO: " + title + "\n\nEXPLICACIÓN / DUDA:\n" + desc).slice(0, 3900),
+        contact_info: sender.slice(0, 200)
+      };
+
+      try {
+        const res = await fetch('/api/support/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+
+        status.className = 'form-status ok';
+        status.textContent = 'Solicitud enviada con éxito. El administrador la verá en su panel de Private Vault.';
+        document.getElementById('support-form').reset();
+        setTimeout(() => toggleSupportModal(false), 1800);
+      } catch (err) {
+        console.warn('Error al enviar la solicitud de ayuda:', err);
+        status.className = 'form-status err';
+        status.textContent = 'No se pudo entregar la solicitud al servidor backend. Comprueba que la instancia esté accesible.';
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'ENVIAR SOLICITUD DE AYUDA';
+    }
+
+    /* ── CANVAS PARTÍCULAS E INTERCONEXIÓN (30 FPS, sin shadowBlur, pausa en segundo plano) ── */
+    (function initConstellation() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const canvas = document.getElementById('particles-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, particles = [], rafId = 0, lastTime = 0, paused = document.hidden;
+      const mouse = { x: null, y: null, radius: 140 };
+
+      window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+
+      function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+
+      function createParticles() {
+        particles = [];
+        const count = Math.min(40, Math.max(12, Math.floor((width * height) / 28000)));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * width, y: Math.random() * height,
+            radius: Math.random() * 1.8 + 1, vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
+            alpha: Math.random() * 0.5 + 0.25
+          });
+        }
+      }
+
+      function draw(now) {
+        if (paused) { rafId = 0; return; }
+        rafId = requestAnimationFrame(draw);
+        if (now - lastTime < 33) return;
+        lastTime = now;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.lineWidth = 0.8;
+        for (let a = 0; a < particles.length; a++) {
+          const pa = particles[a];
+          for (let b = a + 1; b < particles.length; b++) {
+            const pb = particles[b];
+            const dx = pa.x - pb.x;
+            const dy = pa.y - pb.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 12100) {
+              const alphaLine = (1 - Math.sqrt(distSq) / 110) * 0.22;
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pb.x, pb.y);
+              ctx.strokeStyle = 'rgba(218, 88, 147, ' + alphaLine + ')';
+              ctx.stroke();
+            }
+          }
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0) p.x = width; if (p.x > width) p.x = 0;
+          if (p.y < 0) p.y = height; if (p.y > height) p.y = 0;
+
+          if (mouse.x !== null) {
+            const dx = mouse.x - p.x; const dy = mouse.y - p.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > 0 && distSq < mouse.radius * mouse.radius) {
+              const dist = Math.sqrt(distSq);
+              const force = (mouse.radius - dist) / mouse.radius;
+              p.x -= (dx / dist) * force * 1.4; p.y -= (dy / dist) * force * 1.4;
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(218, 88, 147, ' + p.alpha + ')';
+          ctx.fill();
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        paused = document.hidden;
+        if (!paused && !rafId) {
+          lastTime = 0;
+          rafId = requestAnimationFrame(draw);
+        }
+      });
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { resize(); createParticles(); }, 150);
+      }, { passive: true });
+      resize(); createParticles();
+      if (!paused) rafId = requestAnimationFrame(draw);
+    })();
+
+    /* ── DESCARGA DE ARCHIVOS ROBUSTA ── */
+    async function dl(path, filename) {
+      try {
+        const check = await fetch(path, { method: 'HEAD' });
+        if (!check.ok) {
+          showToast(
+            'Instalador no publicado aún',
+            'El archivo ' + filename + ' todavía no está subido en /downloads/ de este servidor. Puedes abrir la App Web ahora mismo o subir el instalador desde GitHub Releases.'
+          );
+          return;
+        }
+      } catch {
+        /* fallback al intento directo si HEAD falla en entorno local */
+      }
+      const link = document.createElement('a');
+      link.style.display = 'none';
+      link.href = path;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        if (document.body.contains(link)) {
+          document.body.removeChild(link);
+        }
+      }, 500);
+    }
+
+    /* Comprobar si hay APK nativo publicado para mostrar botón opcional */
+    fetch('downloads/PrivateVault.apk', { method: 'HEAD' }).then(r => {
+      if (r.ok) {
+        const btn = document.getElementById('btn-dl-apk');
+        if (btn) btn.style.display = 'flex';
+      }
+    }).catch(() => {});
+
+    /* ── DETECCIÓN DE SO ── */
+    function detectOS() {
+      const ua = navigator.userAgent;
+      if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+      if (/android/i.test(ua)) return 'and';
+      if (/macintosh|mac os x/i.test(ua)) return 'mac';
+      if (/linux/i.test(ua)) return 'lin';
+      return 'win';
+    }
+
+    const OS_MAP = {
+      win: { card: 'card-win', tab: 'win', label: 'WINDOWS', action: () => dl('downloads/PrivateVault-Setup.exe','PrivateVault-Setup.exe') },
+      mac: { card: 'card-mac', tab: 'mac', label: 'MACOS', action: () => dl('downloads/PrivateVault.dmg','PrivateVault.dmg') },
+      lin: { card: 'card-lin', tab: 'lin', label: 'LINUX', action: () => dl('downloads/PrivateVault.AppImage','PrivateVault.AppImage') },
+      and: { card: 'card-and', tab: 'and', label: 'ANDROID', action: () => { showGuide('and'); document.getElementById('instalar').scrollIntoView({behavior:'smooth'}); } },
+      ios: { card: 'card-ios', tab: 'ios', label: 'IPHONE/IPAD', action: () => { showGuide('ios'); document.getElementById('instalar').scrollIntoView({behavior:'smooth'}); } },
+    };
+
+    (function applyOS() {
+      const os = detectOS();
+      const info = OS_MAP[os];
+      if (!info) return;
+      const card = document.getElementById(info.card);
+      if (card) {
+        const ribbon = document.createElement('div');
+        ribbon.className = 'my-device-ribbon'; ribbon.textContent = 'TU PLATAFORMA';
+        card.appendChild(ribbon);
+        card.style.borderColor = 'var(--border-glow)';
+      }
+      const btn = document.getElementById('hero-dl-btn');
+      if (btn) btn.textContent = (os === 'ios' || os === 'and') ? 'INSTALAR EN ' + info.label : 'DESCARGAR PARA ' + info.label;
+      showGuide(info.tab);
+    })();
+
+    function heroDownload() {
+      const os = detectOS();
+      const info = OS_MAP[os];
+      if (info) {
+        info.action();
+        if (os !== 'ios' && os !== 'and') {
+          document.getElementById('descargar').scrollIntoView({behavior:'smooth'});
+        }
+      }
+    }
+
+    /* ── TABS GUÍA ── */
+    function showGuide(id) {
+      document.querySelectorAll('.guide-tab').forEach(t => {
+        const active = t.id === 'tab-' + id;
+        t.classList.toggle('active', active);
+      });
+      document.querySelectorAll('.guide-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'panel-' + id);
+      });
+    }
+
+    /* ── SCROLL REVEAL BI-DIRECCIONAL ── */
+    (function initBiDirectionalScroll() {
+      const els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(e => e.classList.add('visible'));
+        return;
+      }
+
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          const el = entry.target;
+          if (entry.isIntersecting) {
+            const parent = el.parentElement;
+            if (parent && (parent.classList.contains('dl-grid-v4') || parent.classList.contains('feat-grid'))) {
+              const children = Array.from(parent.children);
+              const index = children.indexOf(el);
+              el.style.transitionDelay = (index * 70) + 'ms';
+            }
+            el.classList.add('visible');
+          } else {
+            el.classList.remove('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      els.forEach(el => io.observe(el));
+    })();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+data/
+*.sqlite*
+*.db*
+*.deprecated*
+*.corrupted*
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+backend/

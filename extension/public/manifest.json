@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Private Vault",
+  "version": "2.1.0",
+  "minimum_chrome_version": "120",
+  "description": "Gestor de contraseñas E2EE self-hosted para Vivaldi, Chrome, Brave y Edge (Zero-Knowledge AES-256-GCM + Argon2id)",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Private Vault",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "assets/background.js",
+    "type": "module"
+  }
+}
